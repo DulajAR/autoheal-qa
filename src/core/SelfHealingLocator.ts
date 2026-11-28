@@ -1,7 +1,7 @@
 
 import type { Locator, Page } from "@playwright/test";
 
-import { environment } from "../../config/environment";
+import { loadSelfHealingEnabled } from "./SelfHealingConfig";
 import { Logger } from "./Logger";
 import { HealingAudit } from "./HealingAudit";
 
@@ -87,7 +87,7 @@ export class SelfHealingLocator {
 
     const enabled =
       options.enabled ??
-      environment.selfHealingEnabled;
+      loadSelfHealingEnabled();
 
     if (
       !Number.isFinite(timeoutMs) ||

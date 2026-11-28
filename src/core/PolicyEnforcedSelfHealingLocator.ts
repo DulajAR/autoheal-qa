@@ -26,15 +26,27 @@ import type {
  *
  * A caller may opt out of AI recovery, but cannot
  * override a runtime configuration that disables it.
+ *
+ * Runtime policy is captured as an immutable snapshot
+ * during initialization.
  */
 export class PolicyEnforcedSelfHealingLocator
   extends SelfHealingLocator {
+
+  private readonly runtimeConfig:
+    Readonly<AIRuntimeConfig>;
+
   constructor(
     page: Page,
     provider: AIProvider | null,
-    private readonly runtimeConfig: AIRuntimeConfig
+    runtimeConfig: AIRuntimeConfig
   ) {
     super(page, provider);
+
+    // Create an independent, immutable policy snapshot.
+    this.runtimeConfig = Object.freeze({
+      ...runtimeConfig,
+    });
   }
 
   override async resolve(

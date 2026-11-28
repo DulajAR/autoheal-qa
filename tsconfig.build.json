@@ -12,6 +12,7 @@
   },
   "include": [
     "src/**/*.ts",
+    "src/**/*.mts",
     "config/**/*.ts"
   ],
   "exclude": [
