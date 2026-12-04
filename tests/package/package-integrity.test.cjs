@@ -89,7 +89,11 @@ before(() => {
   assert.ok(fs.statSync(archive).isFile());
 
   // Inspect the real, locally generated archive before extracting it.
-  const entries = run("tar", ["-tzf", archive], workspace).trim().split(/\r?\n/);
+  // Pass tar a bare file name relative to the workspace (its cwd). GNU tar,
+  // which Git for Windows can place first on PATH, reads "C:\..." as a
+  // remote "host:path" archive; bsdtar and Linux tar accept relative names too.
+  const archiveName = metadata.filename;
+  const entries = run("tar", ["-tzf", archiveName], workspace).trim().split(/\r?\n/);
   archivePaths = entries.map((entry) => {
     assert.ok(entry.startsWith("package/"), "Unexpected archive root");
     const file = entry.slice("package/".length);
@@ -98,7 +102,7 @@ before(() => {
   });
   assert.equal(new Set(archivePaths).size, archivePaths.length, "Duplicate archive paths");
   extractedRoot = path.join(workspace, "package");
-  run("tar", ["-xzf", archive, "-C", workspace], workspace);
+  run("tar", ["-xzf", archiveName], workspace);
   assert.ok(fs.lstatSync(extractedRoot).isDirectory());
 });
 
