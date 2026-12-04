@@ -650,6 +650,7 @@ AutoHeal QA remains under active development.
 - Automated installed-package consumer testing covers installation, initialization, CLI execution, locator recovery, runtime policy enforcement, and reporting.
 - Controlled installed-package recovery validation is complete; broader application compatibility testing is ongoing.
 - Local AI integration is planned.
+- A custom `AIProvider` is used only when its `name` is `"mock"`, and is then trusted as a local provider without external-request or production authorization. See [AI Provider Trust Model](#ai-provider-trust-model).
 - Multi-project management is not yet complete.
 - Backend and dashboard development is planned.
 - Additional security and production validation are required.
@@ -663,6 +664,30 @@ AutoHeal QA remains under active development.
 - Validate AI-generated locator candidates.
 - Preserve fail-closed recovery behavior.
 - Avoid exposing sensitive selectors in diagnostics.
+
+### AI Provider Trust Model
+
+AI recovery can call three kinds of provider. Runtime policy applies differently to each:
+
+| Provider | How it is supplied | Policy that applies |
+|---|---|---|
+| Built-in `openai` / `gemini` | `createSelfHealingRuntime` with `AI_PROVIDER=openai` or `gemini` | Requires `AI_RECOVERY_ENABLED=true`, `AI_ALLOW_EXTERNAL_REQUESTS=true`, `TEST_ENV` of `development`, `staging` or `production`, and `AI_ALLOW_PRODUCTION_ENVIRONMENT=true` for production |
+| Built-in `mock` | `createSelfHealingRuntime` with `AI_PROVIDER=mock` | Requires `AI_RECOVERY_ENABLED=true`; makes no network requests |
+| Custom `AIProvider` you implement | Passed to `SelfHealingLocator` or `PolicyEnforcedSelfHealingLocator` | Called only if its `name` is `"mock"`; any other name ends recovery with `DISABLED` / `PROVIDER_NOT_ALLOWED` and the provider is never called |
+
+What this means for a custom provider:
+
+- AutoHeal QA recognizes the local mock by its name. A custom provider named `"mock"` is trusted as a local provider; the framework does not inspect what its code does, including whether it makes network requests. Treat it as your own code, with your own data-handling responsibility.
+- `AI_ALLOW_EXTERNAL_REQUESTS` and `AI_ALLOW_PRODUCTION_ENVIRONMENT` gate only the built-in OpenAI and Gemini providers. They do not restrict a custom provider.
+- With `PolicyEnforcedSelfHealingLocator`, the runtime configuration still decides whether AI recovery runs at all (`recoveryEnabled` must be `true` and the provider label must not be `disabled`), and the caller must also pass `aiRecovery: { enabled: true }`.
+- Plain `SelfHealingLocator` applies no runtime policy: the caller's `aiRecovery.enabled` option alone decides. Use `createSelfHealingRuntime` or `PolicyEnforcedSelfHealingLocator` when environment policy must apply.
+
+What any provider receives:
+
+- The primary selector, only when it is a simple `#id`, `.class` or `[data-testid=...]` selector. Any other selector ends AI recovery before the provider is called.
+- A sanitized page snapshot: at most 100 interactive elements, each limited to tag, `id`, `data-testid`, `name`, `role` and input type. Element text, `aria-label` and `placeholder` are never sent. Password, hidden and file inputs are excluded. Attribute values that look sensitive (for example containing `password`, `token`, `session` or `payment`), or that contain an email address or a JWT, are dropped. Only the page origin is sent, never its path or query. A request is limited to 16 KB.
+
+Suggestions from every provider remain advisory-only: they are validated against the page and recorded in the AI recovery audit, but never used to resolve the locator.
 
 ## Author
 
