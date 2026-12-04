@@ -46,9 +46,29 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # 4. Install Playwright browsers
+      # 4. Make apt fail fast and retry on a stalled mirror
+      - name: Configure apt network retries
+        run: |
+          printf '%s\n' \
+            'Acquire::Retries "3";' \
+            'Acquire::http::Timeout "60";' \
+            'Acquire::https::Timeout "60";' \
+            | sudo tee /etc/apt/apt.conf.d/80-autoheal-network-retries > /dev/null
+
+      # 4b. Install Playwright browsers (bounded, one retry)
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium firefox webkit
+        timeout-minutes: 12
+        shell: bash
+        run: |
+          for attempt in 1 2; do
+            if npx playwright install --with-deps chromium firefox webkit; then
+              exit 0
+            fi
+            echo "::warning::Playwright browser install failed (attempt ${attempt}/2)"
+            sleep 15
+          done
+          echo "::error::Playwright browser install failed after 2 attempts"
+          exit 1
 
       # 5. Validate TypeScript
       - name: Validate TypeScript
