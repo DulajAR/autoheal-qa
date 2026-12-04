@@ -10,6 +10,7 @@ on:
       - "src/**"
       - "config/**"
       - "bin/**"
+      - "scripts/**"
       - "tests/package/**"
       - "docs/**"
       - "README.md"
@@ -29,7 +30,7 @@ concurrency:
 
 jobs:
   package-integration:
-    name: Package Integration - ${{ matrix.os }}
+    name: Package Integration - ${{ matrix.os }} - Node ${{ matrix.node }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
 
@@ -39,6 +40,10 @@ jobs:
         os:
           - ubuntu-latest
           - windows-latest
+        # Supported Node.js release lines (package.json engines: >=22).
+        node:
+          - "22"
+          - "24"
 
     env:
       CI: "true"
@@ -47,11 +52,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js
+      - name: Set up Node.js ${{ matrix.node }}
         uses: actions/setup-node@v4
         with:
-          node-version: "24"
+          node-version: ${{ matrix.node }}
           cache: npm
+
+      - name: Report toolchain versions
+        run: |
+          node --version
+          npm --version
 
       - name: Install framework dependencies
         run: npm ci

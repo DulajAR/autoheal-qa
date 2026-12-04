@@ -4,6 +4,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const { createRequire } = require("node:module");
 
 const { initializeProject } = require("./init-project.cjs");
 
@@ -164,33 +165,19 @@ function dependencyInstalled(projectDirectory) {
 function reporterInstalled(projectDirectory) {
   // Support the original framework source layout.
   const sourceReporterPath = path.join(
-    projectDirectory,
-    "src",
-    "reporters",
-    "AutoHealReporter.ts"
+    projectDirectory, "src", "reporters", "AutoHealReporter.ts"
   );
-
-  if (fs.existsSync(sourceReporterPath)) {
-    return true;
-  }
-
-  // Support an npm-installed AutoHeal QA package.
-  const packageDirectory = path.join(
-    projectDirectory,
-    "node_modules",
-    "autoheal-qa"
-  );
-
-  const packageJsonPath = path.join(
-    packageDirectory,
-    "package.json"
-  );
-
-  if (!fs.existsSync(packageJsonPath)) {
-    return false;
-  }
 
   try {
+    if (fs.existsSync(sourceReporterPath)) {
+      return fs.statSync(sourceReporterPath).isFile();
+    }
+
+    // Support an npm-installed AutoHeal QA package.
+    const packageDirectory = path.join(
+      projectDirectory, "node_modules", "autoheal-qa"
+    );
+    const packageJsonPath = path.join(packageDirectory, "package.json");
     const installedPackage = JSON.parse(
       fs.readFileSync(packageJsonPath, "utf8")
     );
@@ -199,35 +186,19 @@ function reporterInstalled(projectDirectory) {
       return false;
     }
 
-    const reporterExport =
-      installedPackage.exports?.["./reporter"];
-
-    if (!reporterExport) {
-      return false;
-    }
-
-    const reporterEntry =
-      typeof reporterExport === "string"
-        ? reporterExport
-        : reporterExport.require ??
-          reporterExport.default;
-
-    if (typeof reporterEntry !== "string") {
-      return false;
-    }
-
-    const resolvedEntry = path.resolve(
-      packageDirectory,
-      reporterEntry
+    // Delegate conditional exports to Node.js without executing the reporter.
+    const consumerRequire = createRequire(
+      path.resolve(projectDirectory, "package.json")
     );
+    const resolvedEntry = consumerRequire.resolve("autoheal-qa/reporter");
 
-    const relativeEntry = path.relative(
-      packageDirectory,
-      resolvedEntry
-    );
+    // Reject resolved files outside the installed package, including symlinks.
+    const realPackageDirectory = fs.realpathSync(packageDirectory);
+    const realReporterEntry = fs.realpathSync(resolvedEntry);
+    const relativeEntry = path.relative(realPackageDirectory, realReporterEntry);
 
-    // Reject paths that escape the installed package.
     if (
+      relativeEntry === "" ||
       relativeEntry === ".." ||
       relativeEntry.startsWith(`..${path.sep}`) ||
       path.isAbsolute(relativeEntry)
@@ -235,10 +206,7 @@ function reporterInstalled(projectDirectory) {
       return false;
     }
 
-    return (
-      fs.existsSync(resolvedEntry) &&
-      fs.statSync(resolvedEntry).isFile()
-    );
+    return fs.statSync(realReporterEntry).isFile();
   } catch {
     return false;
   }

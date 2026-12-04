@@ -35,9 +35,13 @@
     "test:ai:smoke": "playwright test --config=playwright.ai-smoke.config.ts --grep-invert AI-SMOKE-003",
     "test:ai:live": "playwright test --config=playwright.ai-smoke.config.ts --grep AI-SMOKE-003",
     "clean": "node -e \"const fs=require('node:fs'); for(const p of ['test-results','reports','playwright-report']) fs.rmSync(p,{recursive:true,force:true})\"",
-    "build": "tsc --project tsconfig.build.json",
+    "build": "npm run clean:dist && tsc --project tsconfig.build.json",
     "prepack": "npm run build",
-    "test:package": "node --test tests/package/*.test.cjs"
+    "test:package": "npm run build && node --test tests/package/*.test.cjs",
+    "test:api": "npm run build && node --test tests/package/public-api.test.cjs",
+    "test:policy": "npm run build && node --test tests/package/runtime-policy.test.cjs",
+    "test:locator-config": "npm run build && node --test tests/package/locator-config.test.cjs",
+    "clean:dist": "node scripts/clean-dist.cjs"
   },
   "keywords": [
     "playwright",
@@ -77,8 +81,14 @@
       "default": "./dist/src/index.js"
     },
     "./reporter": {
-      "types": "./dist/src/reporter.d.ts",
-      "require": "./dist/src/reporter.js",
+      "import": {
+        "types": "./dist/src/reporter.d.mts",
+        "default": "./dist/src/reporter.mjs"
+      },
+      "require": {
+        "types": "./dist/src/reporter.d.ts",
+        "default": "./dist/src/reporter.js"
+      },
       "default": "./dist/src/reporter.js"
     }
   },
