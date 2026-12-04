@@ -1,6 +1,6 @@
-
 import { test } from "@playwright/test";
 import { Logger } from "./Logger";
+import { selectorFingerprint } from "./SelectorRedaction";
 
 export type HealingAuditEvent = {
   event: "LOCATOR_HEALED";
@@ -24,13 +24,19 @@ export class HealingAudit {
       ...event,
     };
 
+    // Console logs carry selector fingerprints only.
     Logger.warn("LOCATOR_HEALED", {
-      primarySelector: auditEvent.primarySelector,
-      recoveredSelector: auditEvent.recoveredSelector,
+      primarySelector: selectorFingerprint(
+        auditEvent.primarySelector
+      ),
+      recoveredSelector: selectorFingerprint(
+        auditEvent.recoveredSelector
+      ),
       strategy: auditEvent.strategy,
       confidence: auditEvent.confidence,
     });
 
+    // The report attachment keeps the full selectors.
     try {
       const testInfo = test.info();
 
