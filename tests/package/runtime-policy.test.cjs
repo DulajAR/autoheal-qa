@@ -344,3 +344,136 @@ test(
     );
   }
 );
+
+test(
+  "POL-014: rejects non-boolean policy flags in a supplied runtime configuration",
+  () => {
+    // A string "false" is truthy; accepting it would silently enable AI.
+    for (const flag of [
+      "recoveryEnabled",
+      "allowExternalRequests",
+      "allowProductionEnvironment",
+    ]) {
+      for (const value of ["false", "true", 0, 1, null, undefined]) {
+        assert.throws(
+          () =>
+            new PolicyEnforcedSelfHealingLocator(
+              {},
+              null,
+              createConfig({ [flag]: value })
+            ),
+          /INVALID_AI_RUNTIME_CONFIG/,
+          `${flag}=${String(value)} must be rejected`
+        );
+      }
+    }
+  }
+);
+
+test(
+  "POL-015: rejects unsupported provider and environment labels",
+  () => {
+    const invalid = [
+      { provider: "OpenAI" },
+      { provider: "disabled " },
+      { provider: "" },
+      { testEnvironment: "prod" },
+      { testEnvironment: "" },
+    ];
+
+    for (const overrides of invalid) {
+      assert.throws(
+        () =>
+          new PolicyEnforcedSelfHealingLocator(
+            {},
+            null,
+            createConfig(overrides)
+          ),
+        /INVALID_AI_RUNTIME_CONFIG/,
+        `${JSON.stringify(overrides)} must be rejected`
+      );
+    }
+
+    for (const config of [null, undefined, "mock"]) {
+      assert.throws(
+        () =>
+          new PolicyEnforcedSelfHealingLocator({}, null, config),
+        /INVALID_AI_RUNTIME_CONFIG/
+      );
+    }
+  }
+);
+
+test(
+  "POL-016: direct construction enforces external and production authorization",
+  () => {
+    const cases = [
+      [
+        { provider: "openai", testEnvironment: "development" },
+        /EXTERNAL_AI_NOT_AUTHORIZED/,
+      ],
+      [
+        {
+          provider: "gemini",
+          testEnvironment: "production",
+          allowExternalRequests: true,
+        },
+        /PRODUCTION_AI_NOT_AUTHORIZED/,
+      ],
+      [
+        {
+          provider: "openai",
+          testEnvironment: "demo",
+          allowExternalRequests: true,
+        },
+        /AI_ENVIRONMENT_NOT_ALLOWED/,
+      ],
+    ];
+
+    for (const [overrides, expected] of cases) {
+      assert.throws(
+        () =>
+          new PolicyEnforcedSelfHealingLocator(
+            {},
+            null,
+            createConfig(overrides)
+          ),
+        expected
+      );
+    }
+  }
+);
+
+test(
+  "POL-017: direct construction accepts any provider label while recovery is disabled",
+  () => {
+    for (const provider of ["disabled", "mock", "openai", "gemini"]) {
+      assert.doesNotThrow(
+        () =>
+          new PolicyEnforcedSelfHealingLocator(
+            {},
+            null,
+            createConfig({
+              provider,
+              testEnvironment: "production",
+              recoveryEnabled: false,
+            })
+          )
+      );
+    }
+  }
+);
+
+test(
+  "POL-018: empty AI_PROVIDER and TEST_ENV fall back to secure defaults",
+  () => {
+    const config = loadAIRuntimeConfig({
+      AI_PROVIDER: "",
+      TEST_ENV: "",
+    });
+
+    assert.equal(config.provider, "disabled");
+    assert.equal(config.testEnvironment, "demo");
+    assert.equal(config.recoveryEnabled, false);
+  }
+);
