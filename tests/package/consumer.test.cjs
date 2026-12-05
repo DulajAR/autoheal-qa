@@ -5,6 +5,10 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const {
+  extractTypeScriptExamples,
+  readApiDocument,
+} = require("./docs-examples.cjs");
 // --------------------------------------------
 // 1. Package integration configuration
 // --------------------------------------------
@@ -298,6 +302,40 @@ function compileTypeScriptConsumer(consumerDirectory, fixtureName) {
   ], consumerDirectory);
 }
 
+// Every ```ts block in docs/API.md is compiled as its
+// own module against the installed package.
+function compileDocumentationExamples(consumerDirectory) {
+  const examples = extractTypeScriptExamples(readApiDocument());
+  assert.ok(examples.length > 0, "docs/API.md has no TypeScript examples");
+  const exampleDirectory = path.join(consumerDirectory, "docs-examples");
+  fs.rmSync(exampleDirectory, { recursive: true, force: true });
+  fs.mkdirSync(exampleDirectory, { recursive: true });
+  const files = examples.map((source, index) => {
+    const fileName = `api-example-${String(index + 1).padStart(2, "0")}.cts`;
+    fs.writeFileSync(path.join(exampleDirectory, fileName), source, "utf8");
+    return fileName;
+  });
+  const configPath = path.join(exampleDirectory, "tsconfig.json");
+  fs.writeFileSync(configPath, JSON.stringify({
+    compilerOptions: {
+      target: "ES2022",
+      module: "NodeNext",
+      moduleResolution: "NodeNext",
+      lib: ["ES2022", "DOM"],
+      strict: true,
+      skipLibCheck: false,
+      esModuleInterop: true,
+      noEmit: true,
+      types: ["node"],
+      forceConsistentCasingInFileNames: true,
+    },
+    files,
+  }, null, 2), "utf8");
+  return runNpm([
+    "exec", "--offline", "--", "tsc", "--project", configPath, "--pretty", "false",
+  ], consumerDirectory);
+}
+
 // --------------------------------------------
 // 7. End-to-end package integration
 // --------------------------------------------
@@ -522,6 +560,11 @@ test(
     await t.test("PKG-033: public TypeScript API rejects invalid consumer usage", () => {
       const result = compileTypeScriptConsumer(consumer, "negative-types.cts");
       assertSuccess(result, "Negative TypeScript API validation failed");
+    });
+
+    await t.test("PKG-045: docs/API.md TypeScript examples compile with strict types", () => {
+      const result = compileDocumentationExamples(consumer);
+      assertSuccess(result, "API reference examples failed to compile");
     });
 
     await t.test("PKG-034: installed package uses secure defaults in an isolated environment", () => {
