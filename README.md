@@ -622,16 +622,13 @@ The custom AutoHeal summary provides execution, healing, and AI recovery metrics
 | Phase 5.5.1 | Developer Installation and Quick Start | Validated locally |
 | Phase 5.5.2 | Developer Project Initialization | Completed (PR #46) |
 | Phase 5.5.3 | Developer Adoption and Package Integration Hardening | Completed (PR #47) |
-| Phase 5.5.4 | Standalone Framework V1 Stabilization | In progress (PRs #48-#56 merged; release pending) |
+| Phase 5.5.4 | Standalone Framework V1 Stabilization | Completed (v1.0.0, PRs #48-#59) |
 | Phase 6 | Backend API and Web Dashboard | Planned |
 | Phase 7 | Production Readiness | Planned |
 
 ## Roadmap
 
-Next: the Standalone Framework V1 release.
-
-- Final regression run following the [Release Checklist](docs/RELEASE_CHECKLIST.md)
-- Release pull request from `develop` to `main`, and the `v1.0.0` tag
+Standalone Framework V1 was released as `v1.0.0` on December 5, 2026. Changes after the release are collected under `[Unreleased]` in the [Changelog](CHANGELOG.md).
 
 Completed during Phase 5.5: CLI initialization regression tests, automated installed-package consumer tests, and package compatibility CI on Node.js 22 and 24 across Ubuntu and Windows.
 
@@ -768,7 +765,7 @@ Phase 5.5.2 was merged into `develop` through PR #46 on November 23, 2026.
 
 Phase 5.5.3 was merged into `develop` through PR #47 on November 24, 2026.
 
-**Current milestone:** Phase 5.5.4 - Standalone Framework V1 Stabilization.
+**Latest release:** `v1.0.0`, Standalone Framework V1 (Phase 5.5.4), released on December 5, 2026.
 
 Phase 5.5.4 work merged into `develop` on December 4-5, 2026:
 
@@ -781,8 +778,10 @@ Phase 5.5.4 work merged into `develop` on December 4-5, 2026:
 - PR #54: changelog, versioning policy and release checklist
 - PR #55: GEMINI-005 test aligned with per-candidate Gemini validation
 - PR #56: README refresh for the V1 release candidate
+- PR #57: final regression results for the release candidate
+- PR #58: release branch (changelog dated, `main` history merged in)
 
-Remaining before the 1.0.0 release: the final regression run and the release pull request to `main`. See the [Changelog](CHANGELOG.md) for what changed in 1.0.0.
+PR #59 merged `develop` into `main` on December 5, 2026, and the `v1.0.0` tag marks that merge commit. See the [Changelog](CHANGELOG.md) for what changed in 1.0.0.
 
 ---
 

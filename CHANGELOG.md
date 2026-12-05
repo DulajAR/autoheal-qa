@@ -4,6 +4,8 @@ This file records every notable change to AutoHeal-QA.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version numbers follow the [versioning policy](docs/RELEASE_CHECKLIST.md#versioning-policy).
 
+## [Unreleased]
+
 ## [1.0.0] - 2026-12-05
 
 Standalone Framework V1 (Phase 5.5.4), the first versioned release. The public API is described in the [API reference](docs/API.md). The package stays private (`"private": true`) and proprietary (`UNLICENSED`).
@@ -45,6 +47,7 @@ Read these before upgrading from a pre-V1 development build (PR #47 or earlier).
 
 Development builds up to Phase 5.5.3 (PR #47) were not versioned. See the README's development progress table and milestone list for that history.
 
+[Unreleased]: https://github.com/DulajAR/autoheal-qa/compare/v1.0.0...HEAD
 [1.0.0]: https://github.com/DulajAR/autoheal-qa/tree/v1.0.0
 [#48]: https://github.com/DulajAR/autoheal-qa/pull/48
 [#49]: https://github.com/DulajAR/autoheal-qa/pull/49
