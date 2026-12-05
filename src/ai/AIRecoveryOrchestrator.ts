@@ -1,4 +1,3 @@
-
 import type { Page } from "@playwright/test";
 
 import type {
@@ -6,21 +5,32 @@ import type {
   AILocatorCandidate,
 } from "./AIProvider";
 
-import {
-  DOMContextExtractor,
-} from "./DOMContextExtractor";
+import { DOMContextExtractor } from "./DOMContextExtractor";
+import { AIRequestBuilder } from "./AIRequestBuilder";
+import { AILocatorValidator } from "./AILocatorValidator";
+import { AICandidateRanker } from "./AICandidateRanker";
 
-import {
-  AIRequestBuilder,
-} from "./AIRequestBuilder";
+import type {
+  AICandidateRankingInput,
+} from "./AICandidateRankingTypes";
 
-import {
-  AILocatorValidator,
-} from "./AILocatorValidator";
+import type {
+  AICandidateDecisionRecord,
+  AIRecoveryExplanation,
+} from "./AIRecoveryExplainabilityTypes";
 
 import {
   isAuthorizedProductionProvider,
 } from "./AIProviderFactory";
+
+import {
+  createRecoveryId,
+  createRecoveryDiagnostics,
+} from "./AIRecoveryDiagnostics";
+
+import type {
+  AIRecoveryStage,
+} from "./AIRecoveryDiagnostics";
 
 import type {
   AIRecoveryOptions,
@@ -28,16 +38,12 @@ import type {
 } from "./AIRecoveryTypes";
 
 /**
- * Coordinates AI-assisted locator recovery.
+ * AutoHeal QA - AI Recovery Orchestrator
  *
- * Security rules:
- * - Disabled by default.
- * - Supports existing mock providers.
- * - Production OpenAI providers require factory authorization.
- * - DOM context is sanitized before provider requests.
- * - Candidate selectors are validated.
- * - Suggestions are advisory only.
- * - Provider errors fail safely.
+ * Phase 4.7 - Structured Recovery Diagnostics
+ *
+ * AI suggestions remain advisory only.
+ * No AI-generated locator is executed here.
  */
 export class AIRecoveryOrchestrator {
   private readonly extractor: DOMContextExtractor;
@@ -46,6 +52,9 @@ export class AIRecoveryOrchestrator {
     new AIRequestBuilder();
 
   private readonly validator: AILocatorValidator;
+
+  private readonly ranker =
+    new AICandidateRanker();
 
   constructor(
     page: Page,
@@ -59,18 +68,58 @@ export class AIRecoveryOrchestrator {
     primarySelector: string,
     options: AIRecoveryOptions = {}
   ): Promise<AIRecoveryResult> {
-    const enabled = options.enabled ?? false;
+    const recoveryId = createRecoveryId();
+    const recoveryStartedAt = performance.now();
+    const signal = options.signal;
 
+    const cancelled = () => signal?.aborted === true;
+
+    const raceCancellation = async <T>(
+      work: Promise<T>
+    ): Promise<T> => {
+      if (!signal) return work;
+
+      if (signal.aborted) {
+        throw new Error("RECOVERY_CANCELLED");
+      }
+
+      let onAbort: (() => void) | undefined;
+
+      const aborted = new Promise<never>((_, reject) => {
+        onAbort = () =>
+          reject(new Error("RECOVERY_CANCELLED"));
+
+        signal.addEventListener("abort", onAbort, {
+          once: true,
+        });
+
+        if (signal.aborted) onAbort();
+      });
+
+      try {
+        return await Promise.race([work, aborted]);
+      } finally {
+        if (onAbort) {
+          signal.removeEventListener("abort", onAbort);
+        }
+      }
+    };
+
+    let currentStage: AIRecoveryStage =
+      "CONFIGURATION";
+
+    const enabled = options.enabled ?? false;
     const minimumConfidence =
       options.minimumConfidence ?? 0.85;
-
     const providerTimeoutMs =
       options.providerTimeoutMs ?? 3000;
-
     const maxCandidates =
       options.maxCandidates ?? 5;
+    const validationTimeoutMs =
+      options.validationTimeoutMs ?? 3000;
 
-    // Validate recovery configuration.
+    // Preserve existing configuration validation.
+
     if (
       !Number.isFinite(minimumConfidence) ||
       minimumConfidence < 0 ||
@@ -101,84 +150,159 @@ export class AIRecoveryOrchestrator {
       );
     }
 
+    if (
+      !Number.isSafeInteger(validationTimeoutMs) ||
+      validationTimeoutMs < 1 ||
+      validationTimeoutMs > 10000
+    ) {
+      throw new Error(
+        "validationTimeoutMs must be an integer between 1 and 10000"
+      );
+    }
+
     const providerName =
       this.provider?.name ?? "disabled";
+
+    let evaluatedCandidates = 0;
+
+    const decisions: AICandidateDecisionRecord[] = [];
+
+    let validationStartedAt: number | undefined;
+
+    const buildExplanation = (): AIRecoveryExplanation => ({
+      evaluatedCandidates,
+
+      acceptedCandidates: decisions.filter(
+        (record) => record.decision === "ACCEPTED"
+      ).length,
+
+      rejectedCandidates: decisions.filter(
+        (record) => record.decision === "REJECTED"
+      ).length,
+
+      validationDurationMs:
+        validationStartedAt === undefined
+          ? 0
+          : Math.max(
+              0,
+              performance.now() - validationStartedAt
+            ),
+
+      decisions: decisions.map((record) => ({
+        candidateIndex: record.candidateIndex,
+        decision: record.decision,
+        reasons: [...record.reasons],
+        ...(record.validationDurationMs !== undefined
+          ? {
+              validationDurationMs:
+                record.validationDurationMs,
+            }
+          : {}),
+      })),
+    });
 
     const createResult = (
       status: AIRecoveryResult["status"],
       reason?: string,
-      evaluatedCandidates = 0
+      timedOut = false
     ): AIRecoveryResult => ({
       status,
       provider: providerName,
       primarySelector,
       evaluatedCandidates,
       ...(reason ? { reason } : {}),
+      explanation: buildExplanation(),
+      diagnostics: createRecoveryDiagnostics(
+        recoveryId,
+        currentStage,
+        recoveryStartedAt,
+        timedOut
+      ),
     });
 
-    // AI recovery must be explicitly enabled.
+    if (cancelled()) {
+      return createResult("FAILED", "RECOVERY_CANCELLED");
+    }
+
+    currentStage = "AUTHORIZATION";
+
     if (!enabled || !this.provider) {
       return createResult("DISABLED");
     }
 
-    // Keep existing mock-provider compatibility.
-    const isMockProvider =
-      providerName === "mock";
-
-    // Production providers must have been
-    // constructed by the authorized factory.
-    const isAuthorizedOpenAI =
+    const authorized =
+      providerName === "mock" ||
       isAuthorizedProductionProvider(this.provider);
 
-    if (!isMockProvider && !isAuthorizedOpenAI) {
+    if (!authorized) {
       return createResult(
         "DISABLED",
         "PROVIDER_NOT_ALLOWED"
       );
     }
 
-    let evaluatedCandidates = 0;
+    let providerTimedOut = false;
 
     try {
-      // Step 1: Extract bounded DOM context.
-      const context = await this.extractor.extract({
-        maxElements: 100,
-        maxTextLength: 120,
-      });
+      currentStage = "DOM_EXTRACTION";
 
-      // Step 2: Build a sanitized, bounded request.
+      const context = await raceCancellation(
+        this.extractor.extract({
+          maxElements: 100,
+          maxTextLength: 120,
+        })
+      );
+
+      if (cancelled()) {
+        return createResult("FAILED", "RECOVERY_CANCELLED");
+      }
+
       const request = this.requestBuilder.build(
         primarySelector,
         context
       );
 
-      // Step 3: Ask the authorized provider
-      // for candidate selectors.
-      let timeoutHandle:
-        | ReturnType<typeof setTimeout>
-        | undefined;
+      currentStage = "PROVIDER";
 
+      const providerController = new AbortController();
+      let providerTimer: ReturnType<typeof setTimeout> | undefined;
       let candidates: AILocatorCandidate[];
 
-      try {
-        candidates = await Promise.race([
-          this.provider.suggestLocators(request),
+      const abortProvider = (): void => {
+        providerController.abort();
+      };
 
-          new Promise<never>((_, reject) => {
-            timeoutHandle = setTimeout(() => {
-              reject(
-                new Error("PROVIDER_TIMEOUT")
-              );
-            }, providerTimeoutMs);
-          }),
-        ]);
-      } finally {
-        if (timeoutHandle !== undefined) {
-          clearTimeout(timeoutHandle);
-        }
+      if (signal) {
+        signal.addEventListener("abort", abortProvider, { once: true });
+        if (signal.aborted) abortProvider();
       }
 
-      // Step 4: Validate provider response.
+      try {
+        // Start the timeout before invoking the provider. Record timeout
+        // independently of the provider's abort-related rejection.
+        const timeoutPromise = new Promise<never>((_, reject) => {
+          providerTimer = setTimeout(() => {
+            providerTimedOut = true;
+            reject(new Error("PROVIDER_TIMEOUT"));
+            abortProvider();
+          }, providerTimeoutMs);
+        });
+
+        candidates = await raceCancellation(Promise.race([
+          this.provider.suggestLocators(request, providerController.signal),
+          timeoutPromise,
+        ]));
+
+        if (cancelled()) {
+          return createResult("FAILED", "RECOVERY_CANCELLED");
+        }
+      } finally {
+        if (providerTimer !== undefined) {
+          clearTimeout(providerTimer);
+        }
+        signal?.removeEventListener("abort", abortProvider);
+      }
+
       if (!Array.isArray(candidates)) {
         return createResult(
           "FAILED",
@@ -193,79 +317,312 @@ export class AIRecoveryOrchestrator {
         );
       }
 
-      // Limit evaluated candidates.
-      const boundedCandidates =
-        candidates.slice(0, maxCandidates);
+      const sortedCandidates = candidates
+        .slice(0, maxCandidates)
+        .sort((a, b) => {
+          const left =
+            typeof a?.confidence === "number" &&
+            Number.isFinite(a.confidence)
+              ? a.confidence
+              : -1;
 
-      // Highest-confidence candidates first.
-      const sortedCandidates = [
-        ...boundedCandidates,
-      ].sort((a, b) => {
-        const left =
-          typeof a?.confidence === "number" &&
-          Number.isFinite(a.confidence)
-            ? a.confidence
-            : -1;
+          const right =
+            typeof b?.confidence === "number" &&
+            Number.isFinite(b.confidence)
+              ? b.confidence
+              : -1;
 
-        const right =
-          typeof b?.confidence === "number" &&
-          Number.isFinite(b.confidence)
-            ? b.confidence
-            : -1;
+          return right - left;
+        });
 
-        return right - left;
-      });
+      const validatedInputs:
+        AICandidateRankingInput[] = [];
 
-      // Step 5: Validate suggested selectors.
-      for (const candidate of sortedCandidates) {
+      const validatedDecisionIndices: number[] = [];
+
+      currentStage = "VALIDATION";
+
+      validationStartedAt = performance.now();
+
+      const deadline =
+        validationStartedAt + validationTimeoutMs;
+
+      const remainingBudget = (): number =>
+        deadline - performance.now();
+
+      const hasExpired = (): boolean =>
+        remainingBudget() <= 0;
+
+      const markNotEvaluated = (
+        fromIndex: number
+      ): void => {
+        for (
+          let index = fromIndex;
+          index < sortedCandidates.length;
+          index++
+        ) {
+          decisions.push({
+            candidateIndex: index,
+            decision: "NOT_EVALUATED",
+            reasons: ["VALIDATION_TIMEOUT"],
+          });
+        }
+      };
+
+      const recoveryTimedOut = (
+        nextCandidateIndex: number
+      ): AIRecoveryResult => {
+        markNotEvaluated(nextCandidateIndex);
+
+        return createResult(
+          "FAILED",
+          "VALIDATION_TIMEOUT",
+          true
+        );
+      };
+
+      for (
+        const [candidateIndex, candidate]
+        of sortedCandidates.entries()
+      ) {
+        if (cancelled()) {
+          return createResult("FAILED", "RECOVERY_CANCELLED");
+        }
+
+        const remainingMs = remainingBudget();
+
+        if (remainingMs <= 0) {
+          return recoveryTimedOut(candidateIndex);
+        }
+
         evaluatedCandidates++;
+
+        const startedAt = performance.now();
 
         if (
           !candidate ||
           typeof candidate.selector !== "string" ||
           typeof candidate.confidence !== "number"
         ) {
+          decisions.push({
+            candidateIndex,
+            decision: "REJECTED",
+            reasons: ["MALFORMED_CANDIDATE"],
+            validationDurationMs:
+              performance.now() - startedAt,
+          });
+
+          if (hasExpired()) {
+            return recoveryTimedOut(
+              candidateIndex + 1
+            );
+          }
+
           continue;
         }
 
-        const validation =
-          await this.validator.validate(
-            candidate,
-            {
-              minConfidence: minimumConfidence,
-              timeoutMs: 1000,
-            }
+        let validationTimer:
+          | ReturnType<typeof setTimeout>
+          | undefined;
+
+        const timeoutMarker = Symbol(
+          "VALIDATION_TIMEOUT"
+        );
+
+        try {
+          const candidateTimeoutMs = Math.max(
+            1,
+            Math.min(
+              1000,
+              Math.floor(remainingMs)
+            )
           );
 
-        if (!validation.valid) {
+          const validationPromise =
+            this.validator.validate(candidate, {
+              minConfidence: minimumConfidence,
+              timeoutMs: candidateTimeoutMs,
+            });
+
+          const validation = await raceCancellation(Promise.race([
+            validationPromise,
+
+            new Promise<typeof timeoutMarker>(
+              (resolve) => {
+                validationTimer = setTimeout(
+                  () => resolve(timeoutMarker),
+                  Math.max(
+                    1,
+                    Math.ceil(remainingMs)
+                  )
+                );
+              }
+            ),
+          ]));
+
+          if (cancelled()) {
+            return createResult("FAILED", "RECOVERY_CANCELLED");
+          }
+
+          const validationDurationMs =
+            performance.now() - startedAt;
+
+          if (
+            validation === timeoutMarker ||
+            hasExpired()
+          ) {
+            decisions.push({
+              candidateIndex,
+              decision: "REJECTED",
+              reasons: ["VALIDATION_TIMEOUT"],
+              validationDurationMs,
+            });
+
+            return recoveryTimedOut(
+              candidateIndex + 1
+            );
+          }
+
+          if (!validation.valid) {
+            decisions.push({
+              candidateIndex,
+              decision: "REJECTED",
+              reasons: [
+                validation.reason ?? "INVALID_SELECTOR",
+              ],
+              validationDurationMs,
+            });
+
+            continue;
+          }
+
+          decisions.push({
+            candidateIndex,
+            decision: "ACCEPTED",
+            reasons: [],
+            validationDurationMs,
+          });
+
+          validatedDecisionIndices.push(
+            decisions.length - 1
+          );
+
+          validatedInputs.push({
+            selector: validation.selector,
+            confidence: validation.confidence,
+            uniqueMatch: true,
+            visible: true,
+          });
+        } finally {
+          if (validationTimer !== undefined) {
+            clearTimeout(validationTimer);
+          }
+        }
+      }
+
+      if (hasExpired()) {
+        return createResult(
+          "FAILED",
+          "VALIDATION_TIMEOUT",
+          true
+        );
+      }
+
+      if (cancelled()) {
+        return createResult("FAILED", "RECOVERY_CANCELLED");
+      }
+
+      currentStage = "RANKING";
+
+      const ranked = this.ranker.rank(
+        validatedInputs,
+        { includeInputIndex: true }
+      );
+
+      for (const candidate of ranked) {
+        if (candidate.inputIndex === undefined) {
           continue;
         }
 
-        // Advisory result only.
-        // Do not click, fill, or automatically
-        // execute this selector.
-        return {
-          status: "SUGGESTED",
-          provider: providerName,
-          primarySelector,
-          suggestedSelector: validation.selector,
-          confidence: validation.confidence,
-          evaluatedCandidates,
-        };
+        const decisionIndex =
+          validatedDecisionIndices[
+            candidate.inputIndex
+          ];
+
+        const decision = decisions[decisionIndex];
+
+        if (!decision) {
+          continue;
+        }
+
+        if (!candidate.eligible) {
+          decision.decision = "REJECTED";
+          decision.reasons = [
+            ...candidate.reasons,
+          ];
+        }
+      }
+
+      if (hasExpired()) {
+        return createResult(
+          "FAILED",
+          "VALIDATION_TIMEOUT",
+          true
+        );
+      }
+
+      const best = ranked.find(
+        (candidate) => candidate.eligible
+      );
+
+      if (!best) {
+        currentStage = "COMPLETED";
+
+        return createResult(
+          "NO_CANDIDATE",
+          "NO_VALID_CANDIDATE"
+        );
+      }
+
+      if (hasExpired()) {
+        return createResult(
+          "FAILED",
+          "VALIDATION_TIMEOUT",
+          true
+        );
+      }
+
+      if (cancelled()) {
+        return createResult("FAILED", "RECOVERY_CANCELLED");
+      }
+
+      currentStage = "COMPLETED";
+
+      return {
+        status: "SUGGESTED",
+        provider: providerName,
+        primarySelector,
+        suggestedSelector: best.selector,
+        confidence: best.confidence,
+        evaluatedCandidates,
+        explanation: buildExplanation(),
+        diagnostics: createRecoveryDiagnostics(
+          recoveryId,
+          currentStage,
+          recoveryStartedAt
+        ),
+      };
+    } catch (error: unknown) {
+      if (cancelled()) {
+        return createResult("FAILED", "RECOVERY_CANCELLED");
       }
 
       return createResult(
-        "NO_CANDIDATE",
-        "NO_VALID_CANDIDATE",
-        evaluatedCandidates
-      );
-    } catch {
-      // Never expose raw provider errors,
-      // DOM snapshots, or request payloads.
-      return createResult(
         "FAILED",
         "RECOVERY_PIPELINE_FAILED",
-        evaluatedCandidates
+        providerTimedOut ||
+          (error instanceof Error &&
+            error.message === "PROVIDER_TIMEOUT")
       );
     }
   }

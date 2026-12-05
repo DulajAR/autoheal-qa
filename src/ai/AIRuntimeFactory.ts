@@ -7,6 +7,10 @@ import {
   createAIProvider,
 } from "./AIProviderFactory";
 
+import {
+  assertAIRuntimeAuthorized,
+} from "./AIRuntimeConfig";
+
 import type {
   AIRuntimeConfig,
 } from "./AIRuntimeConfig";
@@ -59,42 +63,11 @@ export function createRuntimeAIProvider(
     return null;
   }
 
+  // Shared with PolicyEnforcedSelfHealingLocator.
+  assertAIRuntimeAuthorized(runtime);
+
   if (runtime.provider === "mock") {
     return createAIProvider("mock");
-  }
-
-  if (
-    runtime.provider !== "openai" &&
-    runtime.provider !== "gemini"
-  ) {
-    throw new Error(
-      "UNSUPPORTED_AI_PROVIDER"
-    );
-  }
-
-  if (!runtime.allowExternalRequests) {
-    throw new Error(
-      "EXTERNAL_AI_NOT_AUTHORIZED"
-    );
-  }
-
-  if (
-    runtime.testEnvironment === "production" &&
-    !runtime.allowProductionEnvironment
-  ) {
-    throw new Error(
-      "PRODUCTION_AI_NOT_AUTHORIZED"
-    );
-  }
-
-  if (
-    runtime.testEnvironment !== "development" &&
-    runtime.testEnvironment !== "staging" &&
-    runtime.testEnvironment !== "production"
-  ) {
-    throw new Error(
-      "AI_ENVIRONMENT_NOT_ALLOWED"
-    );
   }
 
   if (runtime.provider === "openai") {

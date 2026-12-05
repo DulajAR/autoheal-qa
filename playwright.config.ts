@@ -13,20 +13,25 @@ export default defineConfig({
   testDir: "./tests",
 
   /**
- * Discover Playwright specifications only.
- * Exclude Node.js reporting regression tests.
- */
-testMatch: "**/*.spec.ts",
+   * Discover Playwright specifications only.
+   * Exclude Node.js reporting regression tests.
+   */
+  testMatch: "**/*.spec.ts",
 
   /**
-   * Exclude isolated reliability tests from
-   * the main cross-browser suite.
+   * Exclude isolated test suites from
+   * the main cross-browser execution.
+   *
+   * External integration tests have their own
+   * configuration: playwright.external.config.ts
    */
   testIgnore: [
-  "**/reliability/**",
-  "**/live-ai/**",
-  "**/gemini/**",
-],
+    "**/reliability/**",
+    "**/live-ai/**",
+    "**/gemini/**",
+    "**/dashboard/**",
+    "**/external/**",
+  ],
 
   /**
    * Enable parallel test execution.
@@ -139,6 +144,31 @@ testMatch: "**/*.spec.ts",
      * Retain video recordings for failed tests.
      */
     video: "retain-on-failure",
+  },
+
+  /**
+   * Automatically start the real-world recovery
+   * demo application before executing main tests.
+   *
+   * The demo is served from:
+   * demo/recovery-app/index.html
+   */
+  webServer: {
+    command:
+      "npx http-server demo/recovery-app -a 127.0.0.1 -p 4173 -c-1",
+
+    url: "http://127.0.0.1:4173/",
+
+    /**
+     * Reuse an existing server locally.
+     * Require a fresh server in CI.
+     */
+    reuseExistingServer: !process.env.CI,
+
+    /**
+     * Wait up to 30 seconds for startup.
+     */
+    timeout: 30_000,
   },
 
   /**

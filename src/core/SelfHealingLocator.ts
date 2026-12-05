@@ -1,9 +1,10 @@
 
 import type { Locator, Page } from "@playwright/test";
 
-import { environment } from "../../config/environment";
+import { loadSelfHealingEnabled } from "./SelfHealingConfig";
 import { Logger } from "./Logger";
 import { HealingAudit } from "./HealingAudit";
+import { selectorFingerprint } from "./SelectorRedaction";
 
 import type { AIProvider } from "../ai/AIProvider";
 import { AIRecoveryOrchestrator } from "../ai/AIRecoveryOrchestrator";
@@ -87,7 +88,7 @@ export class SelfHealingLocator {
 
     const enabled =
       options.enabled ??
-      environment.selfHealingEnabled;
+      loadSelfHealingEnabled();
 
     if (
       !Number.isFinite(timeoutMs) ||
@@ -118,17 +119,24 @@ export class SelfHealingLocator {
       return primary;
     }
 
+    // Logs carry a fingerprint; thrown errors keep the
+    // full selector for the calling test.
+    const loggedSelector =
+      selectorFingerprint(primarySelector);
+
     Logger.warn(
-      `Primary locator unavailable: ${primarySelector}`
+      `Primary locator unavailable: ${loggedSelector}`
     );
 
     // STEP 2: Respect self-healing configuration.
     if (!enabled) {
-      const message =
-        `Primary locator unavailable and self-healing disabled: ${primarySelector}`;
+      Logger.error(
+        `Primary locator unavailable and self-healing disabled: ${loggedSelector}`
+      );
 
-      Logger.error(message);
-      throw new Error(message);
+      throw new Error(
+        `Primary locator unavailable and self-healing disabled: ${primarySelector}`
+      );
     }
 
     // STEP 3: Trusted fallback strategies.
@@ -179,11 +187,12 @@ export class SelfHealingLocator {
     }
 
     // STEP 5: Controlled failure.
-    const message =
-      `Self-healing failed for locator: ${primarySelector}`;
+    Logger.error(
+      `Self-healing failed for locator: ${loggedSelector}`
+    );
 
-    Logger.error(message);
-
-    throw new Error(message);
+    throw new Error(
+      `Self-healing failed for locator: ${primarySelector}`
+    );
   }
 }

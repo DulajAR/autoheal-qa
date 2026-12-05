@@ -31,10 +31,13 @@ test.describe("SelfHealingLocator Reliability", () => {
     const healer = new SelfHealingLocator(page);
     const initialAttachments = testInfo.attachments.length;
 
+    // The primary is present, so a generous timeout costs nothing when
+    // it resolves. The suite-wide 100 ms budget could expire during a
+    // cold browser start and wrongly heal to the fallback.
     const locator = await healer.resolve(
       "#primary",
       [fallback("#fallback")],
-      OPTIONS
+      { ...OPTIONS, timeoutMs: 2000 }
     );
 
     await expect(locator).toHaveText("Submit");
