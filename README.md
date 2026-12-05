@@ -621,7 +621,7 @@ The custom AutoHeal summary provides execution, healing, and AI recovery metrics
 | Phase 5.5.1 | Developer Installation and Quick Start | Validated locally |
 | Phase 5.5.2 | Developer Project Initialization | Completed (PR #46) |
 | Phase 5.5.3 | Developer Adoption and Package Integration Hardening | Completed (PR #47) |
-| Phase 5.5.4 | Standalone Framework V1 Stabilization | In progress (PRs #48, #49 and #51-#55 merged; release pending) |
+| Phase 5.5.4 | Standalone Framework V1 Stabilization | In progress (PRs #48-#56 merged; release pending) |
 | Phase 6 | Backend API and Web Dashboard | Planned |
 | Phase 7 | Production Readiness | Planned |
 
@@ -773,11 +773,13 @@ Phase 5.5.4 work merged into `develop` on December 4-5, 2026:
 
 - PR #48: V1 public API, native ESM reporter, Node.js 22/24 × Ubuntu/Windows package CI
 - PR #49: fail-closed validation of the AI runtime policy
+- PR #50: bounded CI browser installs with apt retries and one install retry
 - PR #51: AI provider trust model documentation
 - PR #52: selector fingerprints in console logs
 - PR #53: API reference with compile-checked examples
 - PR #54: changelog, versioning policy and release checklist
 - PR #55: GEMINI-005 test aligned with per-candidate Gemini validation
+- PR #56: README refresh for the V1 release candidate
 
 Remaining before the 1.0.0 release: the final regression run and the release pull request to `main`. See the [Changelog](CHANGELOG.md) for what changed in 1.0.0.
 
