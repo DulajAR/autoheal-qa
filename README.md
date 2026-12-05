@@ -469,9 +469,9 @@ npm run build
 
 ## Verified Test Results
 
-### Standalone Framework V1 — December 5, 2026
+### Standalone Framework V1 Release Candidate — December 5, 2026
 
-Local run on Windows 11 with Node.js 24.21.0 and Playwright 1.64.1, on `develop` after PR #54 (Gemini smoke re-run after PR #55):
+Final regression from the [Release Checklist](docs/RELEASE_CHECKLIST.md): a fresh clone of the release candidate (`develop` with PRs #48-#56 merged), dependencies installed with `npm ci`, and no `.env` file. Run on Windows 11 with Node.js 24.21.0 and Playwright 1.64.1.
 
 | Check | Result |
 |---|---|
@@ -481,12 +481,13 @@ Local run on Windows 11 with Node.js 24.21.0 and Playwright 1.64.1, on `develop`
 | `npm run test:reporting` | 99/99 passed |
 | `npm run test:reliability` | 14/14 passed |
 | `npm run test:ai:smoke` (mocked OpenAI) | 4/4 passed |
-| `npm run test:gemini:smoke` (mocked Gemini) | 14/14 passed (GEMINI-005 updated in PR #55) |
+| `npm run test:gemini:smoke` (mocked Gemini) | 14/14 passed |
 | `npm run test:dashboard` | 8/8 passed |
 | `npm run test:chromium` | 329 passed, 1 skipped (LIVE-001, which runs only when live AI is explicitly enabled) |
 | `npm audit` | 0 vulnerabilities |
+| `npm pack --dry-run` | 174 files, 84.4 kB: only `package.json`, `README.md`, `bin/`, `docs/CLI.md`, `docs/GETTING_STARTED.md` and `dist/` |
 
-No live AI requests were made. In CI, the pull requests for this phase passed all their checks, including Package Integration on Node.js 22 and 24 across Ubuntu and Windows.
+No live AI requests were made, and the run left the clone's working tree unchanged. In CI, the pull requests for this phase passed all their checks, including Package Integration on Node.js 22 and 24 across Ubuntu and Windows.
 
 ### Independent Consumer Integration — November 21, 2026
 
