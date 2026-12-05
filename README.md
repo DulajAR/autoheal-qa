@@ -31,6 +31,28 @@ The framework emphasizes:
 - Developer-friendly tooling
 - Extensible architecture
 
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [Getting Started](docs/GETTING_STARTED.md) | Install the package into a Playwright project and run a first test |
+| [API Reference](docs/API.md) | Public API, options, environment variables, AI recovery policy, reporter output and errors |
+| [CLI Reference](docs/CLI.md) | `autoheal` commands: `doctor`, `init`, `--help`, `--version` |
+| [Changelog](CHANGELOG.md) | Notable changes per version, including behaviour changes with migration notes |
+| [Release Checklist](docs/RELEASE_CHECKLIST.md) | Versioning policy and the release procedure |
+
+## Compatibility
+
+| Component | Supported | Verified by |
+|---|---|---|
+| Node.js | 22 or later (`engines: >=22`) | Package CI on Node.js 22 and 24 |
+| Operating systems | Ubuntu and Windows | Package CI and CLI CI on `ubuntu-latest` and `windows-latest` |
+| `@playwright/test` | `^1.64.1` (peer dependency) | Installed-package consumer tests |
+| Module formats | CommonJS API; reporter in CommonJS and native ESM | CommonJS and ESM consumer tests |
+| TypeScript | Bundled type declarations, strict mode | Strict TypeScript consumer tests, including the API reference examples |
+
+Node.js versions other than 22 and 24, and macOS, are not tested in CI.
+
 ## Key Features
 
 ### 1. Playwright Automation Core
@@ -344,6 +366,7 @@ Verified runtime exports:
 For more information:
 
 - [Getting Started Guide](docs/GETTING_STARTED.md)
+- [API Reference](docs/API.md), including the public types
 - [CLI Documentation](docs/CLI.md)
 
 ## Developer CLI
@@ -445,6 +468,25 @@ npm run build
 ```
 
 ## Verified Test Results
+
+### Standalone Framework V1 — December 5, 2026
+
+Local run on Windows 11 with Node.js 24.21.0 and Playwright 1.64.1, on `develop` after PR #54:
+
+| Check | Result |
+|---|---|
+| `npm run typecheck` | Passed |
+| `npm run test:package` | 94/94 passed |
+| `npm run test:cli` | 54/54 passed |
+| `npm run test:reporting` | 99/99 passed |
+| `npm run test:reliability` | 14/14 passed |
+| `npm run test:ai:smoke` (mocked OpenAI) | 4/4 passed |
+| `npm run test:gemini:smoke` (mocked Gemini) | 13/14 passed. GEMINI-005 expects an error, but the provider now drops the unsafe candidate and returns an empty list. |
+| `npm run test:dashboard` | 8/8 passed |
+| `npm run test:chromium` | 329 passed, 1 skipped (LIVE-001, which runs only when live AI is explicitly enabled) |
+| `npm audit` | 0 vulnerabilities |
+
+No live AI requests were made. In CI, the pull requests for this phase passed all their checks, including Package Integration on Node.js 22 and 24 across Ubuntu and Windows.
 
 ### Independent Consumer Integration — November 21, 2026
 
@@ -579,18 +621,22 @@ The custom AutoHeal summary provides execution, healing, and AI recovery metrics
 | Phase 5.5.1 | Developer Installation and Quick Start | Validated locally |
 | Phase 5.5.2 | Developer Project Initialization | Completed (PR #46) |
 | Phase 5.5.3 | Developer Adoption and Package Integration Hardening | Completed (PR #47) |
-| Phase 5.5.4 | Standalone Framework V1 Stabilization | In progress |
+| Phase 5.5.4 | Standalone Framework V1 Stabilization | In progress (PRs #48, #49 and #51-#54 merged; release pending) |
 | Phase 6 | Backend API and Web Dashboard | Planned |
 | Phase 7 | Production Readiness | Planned |
 
 ## Roadmap
 
-Current development priorities include:
+Next: the Standalone Framework V1 release.
+
+- Final regression run following the [Release Checklist](docs/RELEASE_CHECKLIST.md)
+- Release pull request from `develop` to `main`, and the `v1.0.0` tag
+
+Completed during Phase 5.5: CLI initialization regression tests, automated installed-package consumer tests, and package compatibility CI on Node.js 22 and 24 across Ubuntu and Windows.
+
+Later development priorities include:
 
 - Developer onboarding improvements
-- CLI command-level initialization regression coverage
-- Automated external consumer integration tests
-- Expanded package compatibility validation
 - Real-world locator recovery testing
 - Multi-project test management
 - Persistent execution history
@@ -624,6 +670,11 @@ Changes are developed in feature branches, validated with automated tests, and s
 - [PR #44 - Portable npm Distribution](https://github.com/DulajAR/autoheal-qa/pull/44)
 - [PR #46 - Non-destructive Project Initialization](https://github.com/DulajAR/autoheal-qa/pull/46)
 - [PR #47 - Developer Adoption and Package Integration Hardening](https://github.com/DulajAR/autoheal-qa/pull/47)
+- [PR #48 - V1 Public API, Package Compatibility and CI Matrix](https://github.com/DulajAR/autoheal-qa/pull/48)
+- [PR #49 - Fail-closed AI Runtime Policy Validation](https://github.com/DulajAR/autoheal-qa/pull/49)
+- [PR #52 - Selector Redaction in Console Logs](https://github.com/DulajAR/autoheal-qa/pull/52)
+- [PR #53 - V1 API Reference](https://github.com/DulajAR/autoheal-qa/pull/53)
+- [PR #54 - V1 Changelog and Release Checklist](https://github.com/DulajAR/autoheal-qa/pull/54)
 
 ## Project Goals
 
@@ -645,6 +696,8 @@ Primary goals include:
 AutoHeal QA remains under active development.
 
 - AI-generated locator suggestions are advisory-only.
+- Version 1.0.0 records the outcome of AI recovery (status, provider, confidence), but not the suggested selector itself.
+- AI recovery runs only on pages loaded over HTTP or HTTPS.
 - The npm package has not been publicly published.
 - Initialization preserves existing configurations; existing projects may require manual reporter configuration.
 - Automated installed-package consumer testing covers installation, initialization, CLI execution, locator recovery, runtime policy enforcement, and reporting.
@@ -663,7 +716,7 @@ AutoHeal QA remains under active development.
 - Sanitize DOM context before provider requests.
 - Validate AI-generated locator candidates.
 - Preserve fail-closed recovery behavior.
-- Avoid exposing sensitive selectors in diagnostics.
+- Avoid exposing sensitive selectors in diagnostics. Console logs carry a fingerprint (`sel:` followed by 12 hexadecimal characters of the selector's SHA-256 hash) instead of the selector. Thrown errors and reports keep the full selector so failing tests can be fixed.
 
 ### AI Provider Trust Model
 
@@ -715,6 +768,17 @@ Phase 5.5.2 was merged into `develop` through PR #46 on November 23, 2026.
 Phase 5.5.3 was merged into `develop` through PR #47 on November 24, 2026.
 
 **Current milestone:** Phase 5.5.4 - Standalone Framework V1 Stabilization.
+
+Phase 5.5.4 work merged into `develop` on December 4-5, 2026:
+
+- PR #48: V1 public API, native ESM reporter, Node.js 22/24 × Ubuntu/Windows package CI
+- PR #49: fail-closed validation of the AI runtime policy
+- PR #51: AI provider trust model documentation
+- PR #52: selector fingerprints in console logs
+- PR #53: API reference with compile-checked examples
+- PR #54: changelog, versioning policy and release checklist
+
+Remaining before the 1.0.0 release: the final regression run and the release pull request to `main`. See the [Changelog](CHANGELOG.md) for what changed in 1.0.0.
 
 ---
 

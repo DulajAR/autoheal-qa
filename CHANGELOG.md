@@ -26,6 +26,7 @@ Read these before upgrading from a pre-V1 development build (PR #47 or earlier).
 - Strict TypeScript consumer tests for CommonJS, ESM, the reporter and the public types, including tests that reject invalid usage. ([#48])
 - Package CI matrix: Node.js 22 and 24 on Ubuntu and Windows. ([#48])
 - npm scripts `test:api`, `test:policy` and `test:locator-config` for focused package checks. ([#48])
+- README section "AI Provider Trust Model": which runtime policy applies to the built-in OpenAI, Gemini and mock providers and to a custom `AIProvider`, and exactly what any provider receives. ([#51])
 - [API reference](docs/API.md). Its TypeScript examples are compiled against the installed package in CI, and tests keep its environment-variable table and export list in step with the source. ([#53])
 - This changelog and the [release checklist](docs/RELEASE_CHECKLIST.md), with tests that check the npm script names and CI job names they cite.
 
@@ -45,5 +46,6 @@ Development builds up to Phase 5.5.3 (PR #47) were not versioned. See the README
 [1.0.0]: https://github.com/DulajAR/autoheal-qa/compare/main...develop
 [#48]: https://github.com/DulajAR/autoheal-qa/pull/48
 [#49]: https://github.com/DulajAR/autoheal-qa/pull/49
+[#51]: https://github.com/DulajAR/autoheal-qa/pull/51
 [#52]: https://github.com/DulajAR/autoheal-qa/pull/52
 [#53]: https://github.com/DulajAR/autoheal-qa/pull/53
