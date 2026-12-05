@@ -33,6 +33,7 @@ Read these before upgrading from a pre-V1 development build (PR #47 or earlier).
 ### Changed
 
 - `npm run build` removes the old `dist/` before compiling, so deleted sources cannot leave stale files in the package. ([#48])
+- CI browser installs no longer hang until the job times out. The apt mirror now retries (`Acquire::Retries 3`, 60-second timeouts), each install step is limited to 12 minutes, and a failed install is retried once. ([#50])
 
 ### Fixed
 
@@ -47,6 +48,7 @@ Development builds up to Phase 5.5.3 (PR #47) were not versioned. See the README
 [1.0.0]: https://github.com/DulajAR/autoheal-qa/compare/main...develop
 [#48]: https://github.com/DulajAR/autoheal-qa/pull/48
 [#49]: https://github.com/DulajAR/autoheal-qa/pull/49
+[#50]: https://github.com/DulajAR/autoheal-qa/pull/50
 [#51]: https://github.com/DulajAR/autoheal-qa/pull/51
 [#52]: https://github.com/DulajAR/autoheal-qa/pull/52
 [#53]: https://github.com/DulajAR/autoheal-qa/pull/53

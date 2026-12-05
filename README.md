@@ -469,9 +469,9 @@ npm run build
 
 ## Verified Test Results
 
-### Standalone Framework V1 — December 5, 2026
+### Standalone Framework V1 Release Candidate — December 5, 2026
 
-Local run on Windows 11 with Node.js 24.21.0 and Playwright 1.64.1, on `develop` after PR #54 (Gemini smoke re-run after PR #55):
+Final regression from the [Release Checklist](docs/RELEASE_CHECKLIST.md): a fresh clone of the release candidate (`develop` with PRs #48-#56 merged), dependencies installed with `npm ci`, and no `.env` file. Run on Windows 11 with Node.js 24.21.0 and Playwright 1.64.1.
 
 | Check | Result |
 |---|---|
@@ -481,12 +481,13 @@ Local run on Windows 11 with Node.js 24.21.0 and Playwright 1.64.1, on `develop`
 | `npm run test:reporting` | 99/99 passed |
 | `npm run test:reliability` | 14/14 passed |
 | `npm run test:ai:smoke` (mocked OpenAI) | 4/4 passed |
-| `npm run test:gemini:smoke` (mocked Gemini) | 14/14 passed (GEMINI-005 updated in PR #55) |
+| `npm run test:gemini:smoke` (mocked Gemini) | 14/14 passed |
 | `npm run test:dashboard` | 8/8 passed |
 | `npm run test:chromium` | 329 passed, 1 skipped (LIVE-001, which runs only when live AI is explicitly enabled) |
 | `npm audit` | 0 vulnerabilities |
+| `npm pack --dry-run` | 174 files, 84.4 kB: only `package.json`, `README.md`, `bin/`, `docs/CLI.md`, `docs/GETTING_STARTED.md` and `dist/` |
 
-No live AI requests were made. In CI, the pull requests for this phase passed all their checks, including Package Integration on Node.js 22 and 24 across Ubuntu and Windows.
+No live AI requests were made, and the run left the clone's working tree unchanged. In CI, the pull requests for this phase passed all their checks, including Package Integration on Node.js 22 and 24 across Ubuntu and Windows.
 
 ### Independent Consumer Integration — November 21, 2026
 
@@ -621,7 +622,7 @@ The custom AutoHeal summary provides execution, healing, and AI recovery metrics
 | Phase 5.5.1 | Developer Installation and Quick Start | Validated locally |
 | Phase 5.5.2 | Developer Project Initialization | Completed (PR #46) |
 | Phase 5.5.3 | Developer Adoption and Package Integration Hardening | Completed (PR #47) |
-| Phase 5.5.4 | Standalone Framework V1 Stabilization | In progress (PRs #48, #49 and #51-#55 merged; release pending) |
+| Phase 5.5.4 | Standalone Framework V1 Stabilization | In progress (PRs #48-#56 merged; release pending) |
 | Phase 6 | Backend API and Web Dashboard | Planned |
 | Phase 7 | Production Readiness | Planned |
 
@@ -773,11 +774,13 @@ Phase 5.5.4 work merged into `develop` on December 4-5, 2026:
 
 - PR #48: V1 public API, native ESM reporter, Node.js 22/24 × Ubuntu/Windows package CI
 - PR #49: fail-closed validation of the AI runtime policy
+- PR #50: bounded CI browser installs with apt retries and one install retry
 - PR #51: AI provider trust model documentation
 - PR #52: selector fingerprints in console logs
 - PR #53: API reference with compile-checked examples
 - PR #54: changelog, versioning policy and release checklist
 - PR #55: GEMINI-005 test aligned with per-candidate Gemini validation
+- PR #56: README refresh for the V1 release candidate
 
 Remaining before the 1.0.0 release: the final regression run and the release pull request to `main`. See the [Changelog](CHANGELOG.md) for what changed in 1.0.0.
 
