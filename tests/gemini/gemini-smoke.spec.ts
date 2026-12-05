@@ -278,12 +278,16 @@ test(
 
 // ------------------------------------------------------------
 // GEMINI-005: Unsafe selector
+//
+// Candidates are validated independently (since 745c555):
+// an unsafe selector is dropped, never returned, and the
+// remaining safe candidates are kept.
 // ------------------------------------------------------------
 
 test(
   "GEMINI-005: unsafe selector rejected",
   async () => {
-    const p = provider(
+    const unsafeOnly = provider(
       async () =>
         geminiResponse(
           JSON.stringify({
@@ -298,11 +302,37 @@ test(
         )
     );
 
-    await expect(
-      p.suggestLocators(request)
-    ).rejects.toThrow(
-      "GEMINI_PROVIDER_FAILED"
+    expect(
+      await unsafeOnly.suggestLocators(request)
+    ).toEqual([]);
+
+    const mixed = provider(
+      async () =>
+        geminiResponse(
+          JSON.stringify({
+            candidates: [
+              {
+                selector:
+                  "button:has-text('Delete')",
+                confidence: 0.99,
+              },
+              {
+                selector: "#new-submit",
+                confidence: 0.9,
+              },
+            ],
+          })
+        )
     );
+
+    expect(
+      await mixed.suggestLocators(request)
+    ).toEqual([
+      {
+        selector: "#new-submit",
+        confidence: 0.9,
+      },
+    ]);
   }
 );
 
