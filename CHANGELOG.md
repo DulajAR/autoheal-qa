@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- CI now runs the mocked Gemini provider smoke tests (`npm run test:gemini:smoke`) in the `TypeScript and Reporting Tests` job. No workflow ran them before, which is how GEMINI-005 failed unnoticed until [#55]. They use an injected `fetch` and make no real Gemini API call.
+- CI now runs the mocked OpenAI and Gemini provider smoke tests (`npm run test:ai:smoke` and `npm run test:gemini:smoke`) in the `TypeScript and Reporting Tests` job. No workflow ran them before, which is how GEMINI-005 failed unnoticed until [#55]. They use an injected `fetch` and make no real API call. The live OpenAI test (`npm run test:ai:live`) still never runs in CI.
 
 ## [1.0.0] - 2026-12-05
 

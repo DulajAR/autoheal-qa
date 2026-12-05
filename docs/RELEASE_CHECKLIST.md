@@ -62,7 +62,7 @@ Run each check and record the real pass counts in the release pull request:
 | `npm run test:cli` | `autoheal` CLI commands |
 | `npm run test:reporting` | Reporter and report validation |
 | `npm run test:reliability` | Self-healing reliability suite |
-| `npm run test:ai:smoke` | OpenAI provider with mocked responses (no live call) |
+| `npm run test:ai:smoke` | OpenAI provider with mocked responses (no live call; also runs in `ci.yml`) |
 | `npm run test:gemini:smoke` | Gemini provider with mocked responses (no live call; also runs in `ci.yml`) |
 | `npm run test:dashboard` | Dashboard browser tests |
 | `npm run test:chromium` | Main Playwright suite in Chromium |
