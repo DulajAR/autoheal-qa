@@ -76,7 +76,7 @@ Do **not** run `npm run test:ai:live` as part of a release. It calls the real Op
 npm pack --dry-run
 ```
 
-The archive may contain only `package.json`, `README.md`, `bin/`, `docs/CLI.md`, `docs/GETTING_STARTED.md` and `dist/`. The package integrity tests in `npm run test:package` enforce this list. Adding a file to the package means changing `files` in `package.json` and the integrity test together, and that needs the owner's approval.
+The archive may contain only `package.json`, `README.md`, `bin/`, `docs/API.md`, `docs/CLI.md`, `docs/GETTING_STARTED.md` and `dist/`. The package integrity tests in `npm run test:package` enforce this list. Adding a file to the package means changing `files` in `package.json` and the integrity test together, and that needs the owner's approval.
 
 Never commit `.env` files, API keys, generated archives (`*.tgz`), `reports/`, `test-results/` or temporary files.
 
