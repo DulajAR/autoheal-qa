@@ -220,7 +220,7 @@ The contract every AI provider implements:
 
 The recovery pipeline only consults a provider that was created by the framework's own factory (the `AI_PROVIDER` setting), or whose `name` is `"mock"`. Any other provider is reported as `DISABLED` with reason `PROVIDER_NOT_ALLOWED` and is never called.
 
-A custom provider named `"mock"` is consulted **without** the external-request and production checks. Use that name only for local test doubles that make no network calls. The README's "AI Provider Trust Model" section explains this in full.
+A custom provider named `"mock"` is consulted **without** the external-request and production checks. Use that name only for local test doubles that make no network calls. The README's [AI Provider Trust Model](../README.md#ai-provider-trust-model) section explains this in full.
 
 ```ts
 import type {
