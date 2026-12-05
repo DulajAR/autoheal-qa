@@ -46,6 +46,12 @@ jobs:
       - name: Reporting regression tests
         run: npm run test:reporting
 
+      # Mocked Gemini provider tests: every request goes to an injected
+      # fetch, credentials are test values, and no browser is needed.
+      # No real Gemini API call is made and no secret is used.
+      - name: Gemini provider smoke tests (mocked)
+        run: npm run test:gemini:smoke
+
       - name: Publish quality summary
         if: always()
         shell: bash
@@ -53,7 +59,7 @@ jobs:
           {
             echo "## AutoHeal QA - Quality Checks"
             echo ""
-            echo "TypeScript and reporting validation completed."
+            echo "TypeScript, reporting and mocked Gemini provider validation completed."
             echo ""
             echo "Review the individual job steps for results."
           } >> "$GITHUB_STEP_SUMMARY"

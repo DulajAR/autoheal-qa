@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- CI now runs the mocked Gemini provider smoke tests (`npm run test:gemini:smoke`) in the `TypeScript and Reporting Tests` job. No workflow ran them before, which is how GEMINI-005 failed unnoticed until [#55]. They use an injected `fetch` and make no real Gemini API call.
+
 ## [1.0.0] - 2026-12-05
 
 Standalone Framework V1 (Phase 5.5.4), the first versioned release. The public API is described in the [API reference](docs/API.md). The package stays private (`"private": true`) and proprietary (`UNLICENSED`).
