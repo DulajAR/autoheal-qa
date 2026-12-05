@@ -46,6 +46,17 @@ jobs:
       - name: Reporting regression tests
         run: npm run test:reporting
 
+      # Mocked AI provider tests: every request goes to an injected
+      # fetch, credentials are test values, and no browser is needed.
+      # No real OpenAI or Gemini API call is made and no secret is used.
+      # test:ai:smoke excludes the live test AI-SMOKE-003, which also
+      # skips itself whenever CI is "true".
+      - name: OpenAI provider smoke tests (mocked)
+        run: npm run test:ai:smoke
+
+      - name: Gemini provider smoke tests (mocked)
+        run: npm run test:gemini:smoke
+
       - name: Publish quality summary
         if: always()
         shell: bash
@@ -53,7 +64,7 @@ jobs:
           {
             echo "## AutoHeal QA - Quality Checks"
             echo ""
-            echo "TypeScript and reporting validation completed."
+            echo "TypeScript, reporting and mocked AI provider validation completed."
             echo ""
             echo "Review the individual job steps for results."
           } >> "$GITHUB_STEP_SUMMARY"
