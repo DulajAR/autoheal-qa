@@ -28,7 +28,7 @@ Read these before upgrading from a pre-V1 development build (PR #47 or earlier).
 - npm scripts `test:api`, `test:policy` and `test:locator-config` for focused package checks. ([#48])
 - README section "AI Provider Trust Model": which runtime policy applies to the built-in OpenAI, Gemini and mock providers and to a custom `AIProvider`, and exactly what any provider receives. ([#51])
 - [API reference](docs/API.md). Its TypeScript examples are compiled against the installed package in CI, and tests keep its environment-variable table and export list in step with the source. ([#53])
-- This changelog and the [release checklist](docs/RELEASE_CHECKLIST.md), with tests that check the npm script names and CI job names they cite.
+- This changelog and the [release checklist](docs/RELEASE_CHECKLIST.md), with tests that check the npm script names and CI job names they cite. ([#54])
 
 ### Changed
 
@@ -38,6 +38,7 @@ Read these before upgrading from a pre-V1 development build (PR #47 or earlier).
 
 - Package integrity tests passed `tar` an absolute Windows path, which GNU tar read as a remote host (`C:` as `host:path`). They now pass a workspace-relative archive name. ([#48])
 - Reliability test REL-001 failed intermittently on a cold browser start because its primary-selector timeout was 100 ms. It now waits up to 2000 ms. ([#49])
+- Gemini smoke test GEMINI-005 expected the whole call to fail on an unsafe candidate. Since November 18 the Gemini provider drops unsafe candidates and keeps the safe ones, so the test failed on every run. It now checks that behaviour. ([#55])
 
 ## Before 1.0.0
 
@@ -49,3 +50,5 @@ Development builds up to Phase 5.5.3 (PR #47) were not versioned. See the README
 [#51]: https://github.com/DulajAR/autoheal-qa/pull/51
 [#52]: https://github.com/DulajAR/autoheal-qa/pull/52
 [#53]: https://github.com/DulajAR/autoheal-qa/pull/53
+[#54]: https://github.com/DulajAR/autoheal-qa/pull/54
+[#55]: https://github.com/DulajAR/autoheal-qa/pull/55

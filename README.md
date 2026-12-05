@@ -471,7 +471,7 @@ npm run build
 
 ### Standalone Framework V1 — December 5, 2026
 
-Local run on Windows 11 with Node.js 24.21.0 and Playwright 1.64.1, on `develop` after PR #54:
+Local run on Windows 11 with Node.js 24.21.0 and Playwright 1.64.1, on `develop` after PR #54 (Gemini smoke re-run after PR #55):
 
 | Check | Result |
 |---|---|
@@ -481,7 +481,7 @@ Local run on Windows 11 with Node.js 24.21.0 and Playwright 1.64.1, on `develop`
 | `npm run test:reporting` | 99/99 passed |
 | `npm run test:reliability` | 14/14 passed |
 | `npm run test:ai:smoke` (mocked OpenAI) | 4/4 passed |
-| `npm run test:gemini:smoke` (mocked Gemini) | 13/14 passed. GEMINI-005 expects an error, but the provider now drops the unsafe candidate and returns an empty list. |
+| `npm run test:gemini:smoke` (mocked Gemini) | 14/14 passed (GEMINI-005 updated in PR #55) |
 | `npm run test:dashboard` | 8/8 passed |
 | `npm run test:chromium` | 329 passed, 1 skipped (LIVE-001, which runs only when live AI is explicitly enabled) |
 | `npm audit` | 0 vulnerabilities |
@@ -621,7 +621,7 @@ The custom AutoHeal summary provides execution, healing, and AI recovery metrics
 | Phase 5.5.1 | Developer Installation and Quick Start | Validated locally |
 | Phase 5.5.2 | Developer Project Initialization | Completed (PR #46) |
 | Phase 5.5.3 | Developer Adoption and Package Integration Hardening | Completed (PR #47) |
-| Phase 5.5.4 | Standalone Framework V1 Stabilization | In progress (PRs #48, #49 and #51-#54 merged; release pending) |
+| Phase 5.5.4 | Standalone Framework V1 Stabilization | In progress (PRs #48, #49 and #51-#55 merged; release pending) |
 | Phase 6 | Backend API and Web Dashboard | Planned |
 | Phase 7 | Production Readiness | Planned |
 
@@ -777,6 +777,7 @@ Phase 5.5.4 work merged into `develop` on December 4-5, 2026:
 - PR #52: selector fingerprints in console logs
 - PR #53: API reference with compile-checked examples
 - PR #54: changelog, versioning policy and release checklist
+- PR #55: GEMINI-005 test aligned with per-candidate Gemini validation
 
 Remaining before the 1.0.0 release: the final regression run and the release pull request to `main`. See the [Changelog](CHANGELOG.md) for what changed in 1.0.0.
 
