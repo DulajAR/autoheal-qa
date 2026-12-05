@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- The package now includes the [API reference](docs/API.md), so an installed copy has it at `node_modules/autoheal-qa/docs/API.md` next to the CLI reference and Getting Started guide. A new package test checks that every relative link in the packaged `docs/` files points to a file that is also in the package.
+
 ### Changed
 
 - CI now runs the mocked OpenAI and Gemini provider smoke tests (`npm run test:ai:smoke` and `npm run test:gemini:smoke`) in the `TypeScript and Reporting Tests` job. No workflow ran them before, which is how GEMINI-005 failed unnoticed until [#55]. They use an injected `fetch` and make no real API call. The live OpenAI test (`npm run test:ai:live`) still never runs in CI.

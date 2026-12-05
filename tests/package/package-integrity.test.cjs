@@ -12,7 +12,7 @@ const root = path.resolve(__dirname, "../..");
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const requiredFiles = [
   "package.json", "README.md", "bin/autoheal.cjs", "bin/init-project.cjs",
-  "docs/CLI.md", "docs/GETTING_STARTED.md",
+  "docs/API.md", "docs/CLI.md", "docs/GETTING_STARTED.md",
   "dist/src/index.js", "dist/src/index.d.ts",
   "dist/src/reporter.js", "dist/src/reporter.d.ts",
   "dist/src/reporter.mjs", "dist/src/reporter.d.mts",
@@ -163,4 +163,26 @@ test("PKG-044: archived text has no obvious embedded credential signatures", () 
       assert.ok(!pattern.test(text), `Potential ${label} in packaged file: ${file}`);
     }
   }
+});
+
+test("PKG-046: relative links in packaged docs resolve inside the archive", () => {
+  // docs/*.md travel with the package, so a link from one of them must
+  // reach a file that is also packaged. README.md is excluded: it is
+  // written for the repository page and links to files kept out of the
+  // package (CHANGELOG.md, the release checklist).
+  const files = new Set(archivePaths);
+  const documents = archivePaths.filter((file) => /^docs\/[^/]+\.md$/.test(file));
+  assert.ok(documents.includes("docs/API.md"), "docs/API.md is not packaged");
+  let checked = 0;
+  for (const document of documents) {
+    const text = fs.readFileSync(path.join(extractedRoot, document), "utf8");
+    for (const match of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+      const target = match[1];
+      if (/^(?:[a-z][a-z0-9+.-]*:|#)/i.test(target)) continue;
+      const file = path.posix.normalize(path.posix.join(path.posix.dirname(document), target.split("#")[0]));
+      assert.ok(files.has(file), `Packaged ${document} links to ${target}, which is not packaged`);
+      checked += 1;
+    }
+  }
+  assert.ok(checked > 0, "No relative documentation links were checked");
 });

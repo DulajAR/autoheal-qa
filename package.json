@@ -69,6 +69,7 @@
   "files": [
     "bin/",
     "README.md",
+    "docs/API.md",
     "docs/CLI.md",
     "docs/GETTING_STARTED.md",
     "dist/"
