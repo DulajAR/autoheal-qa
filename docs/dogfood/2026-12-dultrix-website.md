@@ -1,6 +1,6 @@
 # Friction log: AutoHeal-QA 1.0.0 on the Dultrix website
 
-This log was written during the trial, task by task. Times are what was noted at the time; where nothing was timed it says "not measured".
+This log was written during the trial, task by task. Times are approximate, mostly reconstructed after the fact; where a time is unknown it says "not measured".
 
 Every item has the same five fields: Attempted, What happened, Time cost, Severity (blocker, annoying or minor) and Suggested fix in AutoHeal-QA. Each item carries an origin label:
 
@@ -8,6 +8,16 @@ Every item has the same five fields: Attempted, What happened, Time cost, Severi
 - **Website / tooling**: a problem in the Dultrix website, Next.js, ESLint, npm or Playwright. These stay in the log because the onboarding project will meet them too, but they are not defects in AutoHeal-QA.
 
 No blocker was met in this trial.
+
+## What worked
+
+A3 moved here: it was a positive result, not a problem. Remaining Part A numbers are unchanged, so there is no A3.
+
+### `autoheal doctor` accepts a `.ts` Playwright config (was A3)
+**Origin:** AutoHeal-QA (CLI)
+**Attempted:** `npx --no-install autoheal doctor` with `playwright.config.ts`.
+**What happened:** Five PASS lines (Node.js, npm, Playwright dependency, Playwright configuration, AutoHeal reporter), exit 0. No workaround needed.
+**Time cost:** none.
 
 ## Part A. AutoHeal-QA problems
 
@@ -27,7 +37,7 @@ No blocker was met in this trial.
 ```
 AutoHeal QA - Project Initialization
 
-Project: E:\gitHubRepos\dultrix-website\dultrix-website
+Project: <project>
 
 CREATED playwright.config.cjs
 CREATED tests/autoheal.example.spec.cjs
@@ -43,14 +53,6 @@ It created a `.cjs` config (`testDir: "./tests"`, `browserName: "chromium"`, lis
 **Time cost:** about 3 minutes.
 **Severity:** annoying
 **Suggested fix in AutoHeal-QA:** Detect `tsconfig.json` and offer `--ts` or generate `playwright.config.ts` and a `.spec.ts`. Print a note that the generated config has no `baseURL`/`webServer` and must be adapted. Consider a starter test that does not need the app but says so.
-
-### A3. `autoheal doctor` accepts a `.ts` Playwright config (positive result)
-**Origin:** AutoHeal-QA (CLI)
-**Attempted:** `npx --no-install autoheal doctor` with `playwright.config.ts`.
-**What happened:** Five PASS lines (Node.js, npm, Playwright dependency, Playwright configuration, AutoHeal reporter), exit 0. No workaround needed.
-**Time cost:** none.
-**Severity:** minor (none; recorded as a positive result)
-**Suggested fix in AutoHeal-QA:** None.
 
 ### A4. Every locator has to be wrapped in `resolve()` with explicit fallbacks
 **Origin:** AutoHeal-QA (API shape)
@@ -136,6 +138,14 @@ It created a `.cjs` config (`testDir: "./tests"`, `browserName: "chromium"`, lis
 **Severity:** annoying (a silent false pass in the suite, independent of AutoHeal-QA)
 **Suggested fix in AutoHeal-QA:** In the getting-started guide, recommend that after `resolve()` a test asserts what the user sees (text or accessible name) on the resolved element, not only where it leads, especially when the primary selector is an href or id. The same assertion guards against a fallback healing onto a wrong element (A8).
 
+### A14. A required-fields test could false-pass, and CI first ran neither lint nor the drill's unit tests (found in the final review)
+**Origin:** Website test design and CI (not the library), but AutoHeal-QA's guide should cover both
+**Attempted:** Final whole-branch review of the suite and `.github/workflows/e2e.yml`.
+**What happened:** Two gaps, both now fixed. (1) "required fields block sending" checked the captured mailto list straight after `click()`, but the request reaches Node asynchronously, `checkValidity()` is false whenever `required` exists even if validation is bypassed (`noValidate`), and the status line was never checked, so a regression that skipped validation could still pass. The test now also asserts that the first required field has focus and that the status region stays empty, before the mailto list check; with `noValidate` temporarily added to the form it fails at the focus assertion, and the source change was reverted. (2) CI ran only `npm run test:e2e`: lint and the drill's unit tests were never run, and the drill job's 30 minute limit was shorter than the roughly 20 minute local run plus install time. The e2e job now runs lint and the drill unit tests first, and the drill limit is 60 minutes.
+**Time cost:** not measured.
+**Severity:** annoying (a silent false pass and unchecked CI, independent of AutoHeal-QA)
+**Suggested fix in AutoHeal-QA:** Add to the guide how to assert that a submit was blocked (positive evidence such as focus on the first invalid field and an empty status, not only the absence of an event), and ship a GitHub Actions template that runs lint, unit tests and the suite, with a timeout sized for the drill.
+
 ## Part B. Website and tooling problems (not AutoHeal-QA defects)
 
 ### B1. `npm run lint` failed on the Playwright fixtures file
@@ -157,7 +167,7 @@ It created a `.cjs` config (`testDir: "./tests"`, `browserName: "chromium"`, lis
 ### B3. Next.js warns about two lockfiles when building the drill's nested copy
 **Origin:** Website / tooling (Next.js, Turbopack)
 **Attempted:** `next build` in `.drill/work`, inside the app folder.
-**What happened:** Next printed a warning that it found two lockfiles and inferred the app folder as the workspace root. The build output still went to `.drill/work/out`. The whole drill (baseline plus 11 mutations, one build and one full suite run each) took about 8 minutes in the first run, about 12 minutes in a later run and about 20 minutes in the final run (same machine; not investigated).
+**What happened:** Next printed a warning that it found two lockfiles and inferred the app folder as the workspace root. The build output still went to `.drill/work/out`. The whole drill (baseline plus 12 mutations, one build and one full suite run each) took about 8 minutes in the first run, about 12 minutes in a later run and about 20 minutes in the final run (same machine; not investigated).
 **Time cost:** none beyond the above.
 **Severity:** minor
 **Suggested fix in AutoHeal-QA:** None.
@@ -167,6 +177,8 @@ It created a `.cjs` config (`testDir: "./tests"`, `browserName: "chromium"`, lis
 Real output of `npm run test:e2e:drill` on 2026-12-06 (final run for this log, started 09:40, finished 10:00, about 20 minutes), exit code 0. These results come from simulated UI changes, each built and served from a temporary copy of the site, not from real releases. AutoHeal-QA 1.0.0. Baseline on the unchanged site: 27 passed, 0 failed.
 
 Healed 7 of 7 heal changes. Caught 5 of 5 fail changes.
+
+Caveat: the heal changes and the role/name-based fallbacks were designed together, and by the spec's definition a heal change does not change what a user sees. So 7 of 7 shows that the mechanism works for anticipated renames; it is not a healing rate for arbitrary UI changes.
 
 | Mutation | Expected | Verdict | Description | Notes |
 | --- | --- | --- | --- | --- |
@@ -192,14 +204,14 @@ Healed 7 of 7 heal changes. Caught 5 of 5 fail changes.
 - Chromium was already installed, so `playwright install chromium` took 3 s.
 - Installed versions: autoheal-qa 1.0.0, @playwright/test 1.65.2, http-server ^14.1.1, Node 24.21.0, npm 11.19.0.
 - Real suite counts, final run from a clean state: `npm run lint` exit 0; `npm run build` exit 0; `npm run test:e2e` 27 passed, 3 skipped, 0 failed (30 tests, 2 projects); `npm run test:drill:unit` 53 passed, 0 failed.
-- Drill totals line (simulated UI changes): Healed 7 of 7 heal changes. Caught 5 of 5 fail changes. (Baseline 27 passed, 0 failed; drill exit code 0.)
+- Drill totals line (simulated UI changes): Healed 7 of 7 heal changes. Caught 5 of 5 fail changes. (Baseline 27 passed, 0 failed; drill exit code 0.) Same caveat as above: 7 of 7 is the mechanism on anticipated renames, not a healing rate for arbitrary UI changes.
 
 ## Top 5 for the onboarding project
 
 Highest impact first, all AutoHeal-QA items.
 
 1. **A4 and A5: a ready-made Playwright fixture, and healing enabled visibly.** Every project writes its own `heal` wrapper and has to know that healing is off unless `enabled: true` or `SELF_HEALING_ENABLED=true`. Ship the fixture, make `doctor` report the setting.
-2. **A8 and A13: say that a heal is not proof, and recommend asserting visible text after `resolve()`.** The two worst findings in the trial were a wrong heal and a false pass that look like green results. Add the guidance to GETTING_STARTED, and add an element fingerprint to healing events.
+2. **A8, A13 and A14: say that a heal is not proof, and recommend asserting visible text after `resolve()`.** The worst findings in the trial were a wrong heal and two false passes that look like green results. Add the guidance to GETTING_STARTED, and add an element fingerprint to healing events.
 3. **A2: `autoheal init` for TypeScript projects.** Detect `tsconfig.json`, generate `.ts` files, and say that `baseURL`/`webServer` must be added.
 4. **A6 and A1: documentation that ships and an install recipe.** Release the API reference from PR #62, add TSDoc to `HealingOptions`, and document installing from a tarball with the tested Playwright range.
 5. **A9: a reporter that suits automation.** A configurable summary path, `file` and `titlePath` fields instead of a joined `title`, and readable selectors in the console.
